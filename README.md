@@ -14,9 +14,10 @@ that the new key works. -->
 
 ## Installation
 
-1. You need [pipenv](https://docs.pipenv.org/) installed.
-1. Do `pipenv sync` to get the venv created.
-1. Use the wrapper script `rotate-iam` to take care of invoking pipenv
+1. You need [uv](https://docs.astral.sh/uv/) installed.
+1. Do `uv sync` to get the venv created. uv will fetch the right Python
+   for you if you don't already have it.
+1. Use the wrapper script `rotate-iam` to take care of invoking uv
    and rotating your IAM key.
 
 ## Usage
@@ -38,8 +39,8 @@ The tests use [moto](https://github.com/getmoto/moto) to fake IAM, so they
 never touch real AWS or your real `~/.aws/credentials`.
 
 ```bash
-pipenv sync --dev
-pipenv run pytest --cov=rotate_iam --cov-branch
+uv sync
+uv run pytest --cov=rotate_iam --cov-branch
 ```
 
 ## Plans

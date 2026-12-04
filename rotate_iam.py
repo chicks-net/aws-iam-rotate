@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """rotate your AWS IAM key"""
-# pipenv run python s3ver_make.py <usermap>
+# uv run python3 rotate_iam.py
 
 import configparser
 import os
