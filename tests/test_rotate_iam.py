@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 import boto3
 import pytest
+
 import rotate_iam
 
 USER = "alice"
@@ -37,9 +38,7 @@ def test_credentials_filename(fake_env):
 
 
 def test_credentials_backup_filename(fake_env):
-    assert (
-        rotate_iam.credentials_backup_filename() == f"{fake_env}/.aws/credentials.bak"
-    )
+    assert rotate_iam.credentials_backup_filename() == f"{fake_env}/.aws/credentials.bak"
 
 
 def test_backup_and_read_credentials(write_credentials):
@@ -147,9 +146,7 @@ def test_validate_keypair_active(aws, capsys):
 def test_validate_keypair_inactive(aws, capsys):
     iam = make_user()
     key = iam.create_access_key(UserName=USER)["AccessKey"]
-    iam.update_access_key(
-        UserName=USER, AccessKeyId=key["AccessKeyId"], Status="Inactive"
-    )
+    iam.update_access_key(UserName=USER, AccessKeyId=key["AccessKeyId"], Status="Inactive")
 
     rotate_iam.validate_keypair(USER, SimpleNamespace(id=key["AccessKeyId"]))
     assert "Your key looks problematic: Inactive." in capsys.readouterr().out
@@ -198,10 +195,7 @@ def test_rotate_key_happy_path(aws, monkeypatch, write_credentials, capsys):
 
     # the new key really exists in IAM, and the old one is still there
     # since deactivation isn't implemented yet
-    ids = {
-        k["AccessKeyId"]
-        for k in iam.list_access_keys(UserName=USER)["AccessKeyMetadata"]
-    }
+    ids = {k["AccessKeyId"] for k in iam.list_access_keys(UserName=USER)["AccessKeyMetadata"]}
     assert ids == {old["AccessKeyId"], new_id}
 
 
@@ -210,9 +204,7 @@ def test_rotate_key_refuses_multiple_keys(aws, monkeypatch, write_credentials, c
     first = iam.create_access_key(UserName=USER)["AccessKey"]
     iam.create_access_key(UserName=USER)
     login_as(monkeypatch, first)
-    path = write_credentials(
-        {"default": (first["AccessKeyId"], first["SecretAccessKey"])}
-    )
+    path = write_credentials({"default": (first["AccessKeyId"], first["SecretAccessKey"])})
     before = path.read_text()
 
     rotate_iam.rotate_key()

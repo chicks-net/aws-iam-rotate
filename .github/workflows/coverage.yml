@@ -23,7 +23,7 @@ jobs:
     steps:
       # Audit (not block) egress: the codecov CLI download, OIDC exchange
       # and upload span several codecov.io endpoints that move between CLI
-      # versions, and pipenv pulls from pypi.org/files.pythonhosted.org.
+      # versions, and uv pulls from pypi.org/files.pythonhosted.org.
       - name: Harden the runner (Audit all outbound calls)
         uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
@@ -33,19 +33,18 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      # uv reads .python-version and installs that interpreter itself
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          python-version-file: Pipfile
+          enable-cache: true
 
-      # pytest, pytest-cov and moto are pinned in Pipfile.lock's develop
-      # section, so Renovate's pipenv manager keeps them current
+      # pytest, pytest-cov and moto are pinned in uv.lock's dev group,
+      # so Renovate's pep621 manager keeps them current
       - name: Install dependencies
-        run: |
-          pip install pipenv
-          pipenv sync --dev
+        run: uv sync --locked
 
       - name: Run tests with coverage
-        run: pipenv run pytest --cov=rotate_iam --cov-branch --cov-report=xml:coverage.xml
+        run: uv run pytest --cov=rotate_iam --cov-branch --cov-report=xml:coverage.xml
 
       # fork PRs and Dependabot runs can't mint OIDC tokens (GitHub
       # restricts id-token: write for both), so skip the doomed attempt;

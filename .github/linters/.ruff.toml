@@ -1,0 +1,6 @@
+# super-linter's ruff config; the real settings live in pyproject.toml so
+# running ruff locally gives the same answers as CI
+extend = "../../pyproject.toml"
+
+# keep ruff's cache out of the checked-out workspace
+cache-dir = "/tmp/.ruff_cache"

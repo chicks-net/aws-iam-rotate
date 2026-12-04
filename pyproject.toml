@@ -1,0 +1,30 @@
+[project]
+name = "aws-iam-rotate"
+version = "0.1.0"
+description = "Replace the AWS IAM key in ~/.aws/credentials with a fresh one"
+readme = "README.md"
+license = "GPL-2.0-only"
+requires-python = ">=3.13"
+dependencies = [
+    "boto3",
+]
+
+[dependency-groups]
+dev = [
+    "moto[iam]",
+    "pytest",
+    "pytest-cov",
+]
+
+[tool.uv]
+package = false
+
+# super-linter reads .github/linters/.ruff.toml, which extends this
+[tool.ruff]
+# 100 matches super-linter's pylint config, the strictest of its python linters
+line-length = 100
+
+[tool.ruff.lint]
+# I = import sorting (replaces isort), UP = pyupgrade (f-strings etc.)
+extend-select = ["I", "UP"]
+ignore = ["E203"]
