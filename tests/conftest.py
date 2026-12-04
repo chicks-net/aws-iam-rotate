@@ -1,5 +1,8 @@
 """shared fixtures: keep boto3 and HOME far away from anything real"""
 
+# pytest fixtures arrive as same-named arguments
+# pylint: disable=redefined-outer-name
+
 import sys
 from pathlib import Path
 

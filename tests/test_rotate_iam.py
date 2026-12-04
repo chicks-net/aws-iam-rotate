@@ -1,11 +1,14 @@
 """tests for rotate_iam.py, with moto standing in for IAM"""
 
+# pytest fixtures arrive as same-named arguments, and test names are
+# their own documentation
+# pylint: disable=redefined-outer-name,unused-argument,missing-function-docstring
+
 import configparser
 from types import SimpleNamespace
 
 import boto3
 import pytest
-
 import rotate_iam
 
 USER = "alice"
@@ -76,7 +79,7 @@ def test_print_tags_trims_trailing_space():
 # --- key listing -------------------------------------------------------------
 
 
-def test_get_keylist(aws):  # pylint: disable=unused-argument
+def test_get_keylist(aws):
     iam = make_user()
     key = iam.create_access_key(UserName=USER)["AccessKey"]
 
@@ -84,7 +87,7 @@ def test_get_keylist(aws):  # pylint: disable=unused-argument
     assert [k["AccessKeyId"] for k in keys] == [key["AccessKeyId"]]
 
 
-def test_print_keylist_matches_profile(aws, capsys):  # pylint: disable=unused-argument
+def test_print_keylist_matches_profile(aws, capsys):
     iam = make_user()
     key = iam.create_access_key(UserName=USER)["AccessKey"]
 
@@ -97,9 +100,7 @@ def test_print_keylist_matches_profile(aws, capsys):  # pylint: disable=unused-a
     assert "used never" in out
 
 
-def test_print_keylist_no_matching_profile(
-    aws, capsys
-):  # pylint: disable=unused-argument
+def test_print_keylist_no_matching_profile(aws, capsys):
     iam = make_user()
     iam.create_access_key(UserName=USER)
 
@@ -107,9 +108,7 @@ def test_print_keylist_no_matching_profile(
     assert "matches profile none" in capsys.readouterr().out
 
 
-def test_print_keylist_shows_last_used(
-    aws, monkeypatch, capsys
-):  # pylint: disable=unused-argument
+def test_print_keylist_shows_last_used(aws, monkeypatch, capsys):
     iam = make_user()
     key = iam.create_access_key(UserName=USER)["AccessKey"]
 
@@ -128,7 +127,7 @@ def test_print_keylist_shows_last_used(
     assert "used on 2026-01-01 for s3" in capsys.readouterr().out
 
 
-def test_print_keylist_no_keys_raises(aws):  # pylint: disable=unused-argument
+def test_print_keylist_no_keys_raises(aws):
     make_user()
     with pytest.raises(Exception, match="has no keys"):
         rotate_iam.print_keylist(USER, {})
@@ -137,7 +136,7 @@ def test_print_keylist_no_keys_raises(aws):  # pylint: disable=unused-argument
 # --- validate_keypair --------------------------------------------------------
 
 
-def test_validate_keypair_active(aws, capsys):  # pylint: disable=unused-argument
+def test_validate_keypair_active(aws, capsys):
     iam = make_user()
     key = iam.create_access_key(UserName=USER)["AccessKey"]
 
@@ -145,7 +144,7 @@ def test_validate_keypair_active(aws, capsys):  # pylint: disable=unused-argumen
     assert "Your key looks ok." in capsys.readouterr().out
 
 
-def test_validate_keypair_inactive(aws, capsys):  # pylint: disable=unused-argument
+def test_validate_keypair_inactive(aws, capsys):
     iam = make_user()
     key = iam.create_access_key(UserName=USER)["AccessKey"]
     iam.update_access_key(
@@ -156,7 +155,7 @@ def test_validate_keypair_inactive(aws, capsys):  # pylint: disable=unused-argum
     assert "Your key looks problematic: Inactive." in capsys.readouterr().out
 
 
-def test_validate_keypair_missing(aws, capsys):  # pylint: disable=unused-argument
+def test_validate_keypair_missing(aws, capsys):
     make_user()
 
     rotate_iam.validate_keypair(USER, SimpleNamespace(id="AKIANOPE"))
@@ -166,9 +165,7 @@ def test_validate_keypair_missing(aws, capsys):  # pylint: disable=unused-argume
 # --- rotate_key, end to end ----------------------------------------------------
 
 
-def test_rotate_key_happy_path(
-    aws, monkeypatch, write_credentials, capsys
-):  # pylint: disable=unused-argument
+def test_rotate_key_happy_path(aws, monkeypatch, write_credentials, capsys):
     iam = make_user(tags=[{"Key": "team", "Value": "ops"}])
     old = iam.create_access_key(UserName=USER)["AccessKey"]
     login_as(monkeypatch, old)
@@ -208,9 +205,7 @@ def test_rotate_key_happy_path(
     assert ids == {old["AccessKeyId"], new_id}
 
 
-def test_rotate_key_refuses_multiple_keys(
-    aws, monkeypatch, write_credentials, capsys
-):  # pylint: disable=unused-argument
+def test_rotate_key_refuses_multiple_keys(aws, monkeypatch, write_credentials, capsys):
     iam = make_user()
     first = iam.create_access_key(UserName=USER)["AccessKey"]
     iam.create_access_key(UserName=USER)
@@ -227,9 +222,7 @@ def test_rotate_key_refuses_multiple_keys(
     assert not path.with_name("credentials.bak").exists()
 
 
-def test_rotate_key_no_keys(
-    aws, monkeypatch, write_credentials, capsys
-):  # pylint: disable=unused-argument
+def test_rotate_key_no_keys(aws, monkeypatch, write_credentials, capsys):
     make_user()
     # rotate_key can't sign as a user with no keys under moto, so pin the
     # caller lookup to our user and let the key listing come back empty
