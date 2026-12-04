@@ -9,6 +9,7 @@
 This tool replaces the
 [AWS](https://aws.amazon.com/) [IAM](https://aws.amazon.com/iam/)
 key in your `~/.aws/credentials` with a fresh key.
+
 <!-- It won't replace your existing IAM key until it verifies
 that the new key works. -->
 
@@ -45,6 +46,6 @@ uv run pytest --cov=rotate_iam --cov-branch
 
 ## Plans
 
-* validate keypair before writing to disk
-* deactivate old key
-* issue template
+- validate keypair before writing to disk
+- deactivate old key
+- issue template

@@ -42,3 +42,8 @@ jobs:
           # ruff (PYTHON_RUFF_FORMAT) is our formatter; black and ruff
           # disagree on the details, so only keep one of them
           VALIDATE_PYTHON_BLACK: false
+          # ruff's I rules sort imports now (configured in pyproject.toml)
+          VALIDATE_PYTHON_ISORT: false
+          # biome wants tabs in JSON and prettier wants spaces; let
+          # prettier own formatting (biome lint still runs)
+          VALIDATE_BIOME_FORMAT: false
