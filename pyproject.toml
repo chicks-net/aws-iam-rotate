@@ -21,7 +21,10 @@ package = false
 
 # super-linter reads .github/linters/.ruff.toml, which extends this
 [tool.ruff]
-line-length = 120
+# 100 matches super-linter's pylint config, the strictest of its python linters
+line-length = 100
 
 [tool.ruff.lint]
+# I = import sorting (replaces isort), UP = pyupgrade (f-strings etc.)
+extend-select = ["I", "UP"]
 ignore = ["E203"]

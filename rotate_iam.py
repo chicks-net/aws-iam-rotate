@@ -8,7 +8,12 @@ import os
 # import pprint # pylint: disable=unused-import
 import re
 from shutil import copy2
+
 import boto3  # pylint: disable=import-error
+
+
+class NoKeysError(Exception):
+    """the IAM user has no access keys to rotate"""
 
 
 def credentials_backup_filename():
@@ -20,7 +25,7 @@ def credentials_backup_filename():
 def credentials_filename():
     """filename for credientials primary"""
     home = os.environ.get("HOME")
-    filename = "%s/.aws/credentials" % (home)
+    filename = f"{home}/.aws/credentials"
     return filename
 
 
@@ -41,7 +46,7 @@ def print_tags(iamuser):
     tags_print = ""
     # boto3 gives None, not [], for a user with no tags
     for tagrec in iamuser.tags or []:
-        tags_print += "%s=%s " % (tagrec["Key"], tagrec["Value"])
+        tags_print += f"{tagrec['Key']}={tagrec['Value']} "
 
     tags_print = re.sub(r" $", "", tags_print)
     return tags_print
@@ -49,7 +54,8 @@ def print_tags(iamuser):
 
 def get_keylist(user):
     """get list of IAM keys for user"""
-    iam = boto3.client("iam")  # I tried boto resources for this, but I couldn't get it to work.
+    # I tried boto resources for this, but I couldn't get it to work.
+    iam = boto3.client("iam")
 
     # get current key from IAM
     iam_keys_resp = iam.list_access_keys(UserName=user)
@@ -60,31 +66,34 @@ def get_keylist(user):
 
 def print_keylist(user, profiles):
     """print list of IAM keys for user with last access details"""
-    iam = boto3.client("iam")  # I tried boto resources for this, but I couldn't get it to work.
+    # I tried boto resources for this, but I couldn't get it to work.
+    iam = boto3.client("iam")
     iam_keys = get_keylist(user)
+    if not iam_keys:
+        raise NoKeysError(f"IAM user {user} has no keys!  There is nothing to do here. :)")
+
     update_profile = None
-    if iam_keys:
-        print("You have %d key(s) in IAM for %s:" % (len(iam_keys), user))
-        for k in iam_keys:
-            # when was it last used?
-            last_used_resp = iam.get_access_key_last_used(AccessKeyId=k["AccessKeyId"])["AccessKeyLastUsed"]
-            if "LastUsedDate" in last_used_resp:
-                last_used = "on %s for %s" % (last_used_resp["LastUsedDate"], last_used_resp["ServiceName"])
-            else:
-                last_used = "never"
+    print(f"You have {len(iam_keys)} key(s) in IAM for {user}:")
+    for k in iam_keys:
+        # when was it last used?
+        last_used_resp = iam.get_access_key_last_used(AccessKeyId=k["AccessKeyId"])[
+            "AccessKeyLastUsed"
+        ]
+        if "LastUsedDate" in last_used_resp:
+            last_used = f"on {last_used_resp['LastUsedDate']} for {last_used_resp['ServiceName']}"
+        else:
+            last_used = "never"
 
-            # can we match it to a profile from your creds file?
-            prof = "none"
-            if k["AccessKeyId"] in profiles:
-                prof = profiles[k["AccessKeyId"]]
-                update_profile = prof
+        # can we match it to a profile from your creds file?
+        prof = "none"
+        if k["AccessKeyId"] in profiles:
+            prof = profiles[k["AccessKeyId"]]
+            update_profile = prof
 
-            print("    - %s key %s matches profile %s" % (k["Status"], k["AccessKeyId"], prof))
-            print("\t(created %s used %s)" % (k["CreateDate"], last_used))
+        print(f"    - {k['Status']} key {k['AccessKeyId']} matches profile {prof}")
+        print(f"\t(created {k['CreateDate']} used {last_used})")
 
-        return update_profile
-    else:
-        raise Exception("IAM user %s has no keys!  There is nothing to do here. :)" % (user))
+    return update_profile
 
 
 def validate_keypair(username, keypair):
@@ -110,7 +119,7 @@ def validate_keypair(username, keypair):
     if status == "Active":
         print("Your key looks ok.")
     else:
-        print("Your key looks problematic: %s." % (status))
+        print(f"Your key looks problematic: {status}.")
         print("Your old key should still work since we didn't deactivate it.")
 
     # next try: aws sts get-access-key-info --access-key-id $keyid
@@ -121,12 +130,12 @@ def rotate_key():
     iamr = boto3.resource("iam")
     user = iamr.CurrentUser().user_name
     iamuser = iamr.User(user)
-    print("Welcome, %s. (%s)" % (user, print_tags(iamuser)))
+    print(f"Welcome, {user}. ({print_tags(iamuser)})")
 
     # get current credentials from file
     creds = read_credentials()
     creds_count = len(creds.sections())
-    print("You have %d creds in `%s`." % (creds_count, credentials_filename()))
+    print(f"You have {creds_count} creds in `{credentials_filename()}`.")
 
     # map key ids to their corresponding profile
     profiles = {}
@@ -136,14 +145,13 @@ def rotate_key():
     # how many keys there are determines what we can do
     iam_keys = get_keylist(user)
     if not iam_keys:
-        print("IAM user %s has no keys!  There is nothing to do here. :)" % (user))
+        print(f"IAM user {user} has no keys!  There is nothing to do here. :)")
         return
-    elif len(iam_keys) > 1:
+    if len(iam_keys) > 1:
         print_keylist(user, profiles)
         print("Not handling more than one key yet either. :)")
         return
-    else:
-        update_profile = print_keylist(user, profiles)
+    update_profile = print_keylist(user, profiles)
 
     backup_credentials()  # the file
 
@@ -157,12 +165,13 @@ def rotate_key():
     creds[update_profile]["aws_access_key_id"] = access_key_pair.id
     creds[update_profile]["aws_secret_access_key"] = access_key_pair.secret
 
-    with open(credentials_filename(), "w") as destfile:
+    with open(credentials_filename(), "w", encoding="utf-8") as destfile:
         creds.write(destfile)
 
-    print("%s rewritten" % (credentials_filename()))
+    print(f"{credentials_filename()} rewritten")
 
-    # TODO: deactivate old key -- grab old_keyid from creds before the rewrite above
+    # not done yet: deactivate the old key (see Plans in README.md);
+    # grab old_keyid from creds before the rewrite above, then:
     # iamr.AccessKey(user, old_keyid).deactivate()
 
 

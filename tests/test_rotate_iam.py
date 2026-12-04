@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 import boto3
 import pytest
+
 import rotate_iam
 
 USER = "alice"
