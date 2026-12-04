@@ -18,3 +18,10 @@ dev = [
 
 [tool.uv]
 package = false
+
+# super-linter reads .github/linters/.ruff.toml, which extends this
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+ignore = ["E203"]
