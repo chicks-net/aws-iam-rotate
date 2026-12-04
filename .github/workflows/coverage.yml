@@ -1,0 +1,63 @@
+---
+name: Coverage
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# global permissions
+permissions: {}
+
+jobs:
+  coverage:
+    name: pytest + codecov upload
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # OIDC auth to codecov.io (Codecov app installed; no upload token
+      # secret to store or rotate)
+      id-token: write
+    steps:
+      # Audit (not block) egress: the codecov CLI download, OIDC exchange
+      # and upload span several codecov.io endpoints that move between CLI
+      # versions, and pipenv pulls from pypi.org/files.pythonhosted.org.
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: Pipfile
+
+      # pytest, pytest-cov and moto are pinned in Pipfile.lock's develop
+      # section, so Renovate's pipenv manager keeps them current
+      - name: Install dependencies
+        run: |
+          pip install pipenv
+          pipenv sync --dev
+
+      - name: Run tests with coverage
+        run: pipenv run pytest --cov=rotate_iam --cov-branch --cov-report=xml:coverage.xml
+
+      # fork PRs and Dependabot runs can't mint OIDC tokens (GitHub
+      # restricts id-token: write for both), so skip the doomed attempt;
+      # same-repo PRs (incl. Renovate branches) and pushes to main still run.
+      # fail_ci_if_error: codecov swallows upload failures by default, and
+      # the codecov checks aren't required, so a fail-green upload would
+      # silently stop coverage reports from ever arriving
+      - name: Upload coverage to Codecov
+        if: (github.event.pull_request.head.repo.full_name == github.repository || github.event_name != 'pull_request') && github.actor != 'dependabot[bot]'
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          use_oidc: true
+          files: coverage.xml
+          disable_search: true
+          fail_ci_if_error: true
