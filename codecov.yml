@@ -1,0 +1,15 @@
+# Codecov configuration.
+#
+# Both status checks start informational: they post results on PRs but
+# never gate anything. Once a few uploads from main have set a baseline
+# (local runs show ~98% branch coverage of rotate_iam.py), switch to real
+# targets like chicks-net/ctm: a project target a couple of points under
+# the baseline with a 1% threshold, and a 90% patch target.
+coverage:
+  status:
+    project:
+      default:
+        informational: true
+    patch:
+      default:
+        informational: true

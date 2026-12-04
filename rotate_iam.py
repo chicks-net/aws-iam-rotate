@@ -34,7 +34,8 @@ def read_credentials():
 def print_tags(iamuser):
     """return string of tags for user"""
     tags_print = ""
-    for tagrec in iamuser.tags:
+    # boto3 gives None, not [], for a user with no tags
+    for tagrec in iamuser.tags or []:
         tags_print += "%s=%s " % (tagrec['Key'], tagrec['Value'])
 
     tags_print = re.sub(r' $', '', tags_print)
@@ -80,7 +81,7 @@ def print_keylist(user, profiles):
     else:
         raise Exception("IAM user %s has no keys!  There is nothing to do here. :)" % (user))
 
-def validate_keypair(username,keypair):
+def validate_keypair(username, keypair):
     """check keypair to make sure it works"""
     #keypair_resource = iamr.AccessKeyPair(user, access_key_pair.id, access_key_pair.secret)
 
@@ -93,11 +94,17 @@ def validate_keypair(username,keypair):
     #    print("Your old key should still work since we didn't deactivate it.")
     #    raise Exception("This looks bad to write to disk so original creds file is left intact.")
 
-    key_resource = iamr.AccessKey(username, keypair.id)
-    if key_resource.status == "Active":
+    # iam.AccessKey resources have no load() method, so .status can't be
+    # fetched from one; look the key up in the user's key list instead
+    status = "missing"
+    for k in get_keylist(username):
+        if k['AccessKeyId'] == keypair.id:
+            status = k['Status']
+
+    if status == "Active":
         print("Your key looks ok.")
     else:
-        print("Your key looks problematic: %s." % (key_resource.status))
+        print("Your key looks problematic: %s." % (status))
         print("Your old key should still work since we didn't deactivate it.")
 
     # next try: aws sts get-access-key-info --access-key-id $keyid
@@ -139,7 +146,7 @@ def rotate_key():
     access_key_pair = iamuser.create_access_key_pair()
 
     # validate keypair before writing to disk
-    validate_keypair(user,access_key_pair)
+    validate_keypair(user, access_key_pair)
 
     # rewrite credentials file with new credentials
     creds[update_profile]["aws_access_key_id"] = access_key_pair.id
