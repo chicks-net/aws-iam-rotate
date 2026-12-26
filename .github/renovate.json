@@ -11,7 +11,7 @@
   "customManagers": [
     {
       "customType": "regex",
-      "managerFilePatterns": ["^\\.github/workflows/actionlint\\.ya?ml$"],
+      "managerFilePatterns": ["/^\\.github/workflows/actionlint\\.ya?ml$/"],
       "matchStrings": [
         "ACTIONLINT_VERSION:\\s*(?<currentValue>\\d+\\.\\d+\\.\\d+)"
       ],
@@ -22,7 +22,7 @@
     },
     {
       "customType": "regex",
-      "managerFilePatterns": ["^\\.github/workflows/actionlint\\.ya?ml$"],
+      "managerFilePatterns": ["/^\\.github/workflows/actionlint\\.ya?ml$/"],
       "matchStrings": [
         "PYFLAKES_VERSION:\\s*(?<currentValue>\\d+\\.\\d+\\.\\d+)"
       ],
